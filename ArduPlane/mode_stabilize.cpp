@@ -1,6 +1,9 @@
 #include "mode.h"
 #include "Plane.h"
 
+// Stabilize mode is now only for stationary debugging
+// So that we know if the stabilization is working correctly at a fixed scale factor (equivalent to fixed velocity)
+
 void ModeStabilize::update()
 {
     plane.nav_roll_cd = 0;
@@ -9,10 +12,17 @@ void ModeStabilize::update()
 
 void ModeStabilize::run()
 {
-    plane.stabilize_roll();
-    plane.stabilize_pitch();
+    const float speed_scaler = 2.0f;
+    const float roll_out = plane.rollController.get_servo_out(plane.nav_roll_cd - plane.ahrs.roll_sensor, speed_scaler, false);
+    SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, roll_out);
+
+    const float pitch_out = plane.pitchController.get_servo_out(plane.nav_pitch_cd - plane.ahrs.pitch_sensor, speed_scaler, false);
+    SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, pitch_out);
+
     stabilize_stick_mixing_direct();
-    plane.stabilize_yaw();
+
+    const float rudder_out = plane.yawController.get_rate_out(plane.nav_yaw_rate, speed_scaler, false);
+    SRV_Channels::set_output_scaled(SRV_Channel::k_rudder, rudder_out);
 }
 
 /*
