@@ -35,7 +35,7 @@ public:
     // Override parent
     void output_min() override;
 
-    // Map thrust input -1~1 to pwm output 1100~1900
+    // Map thrust input -1~1 to pwm output 1100~1900, skipping the thruster deadzone (MOT_DZ_PWM, MOT_DZ_TAPER)
     int16_t calc_thrust_to_pwm(float thrust_in) const;
 
     // output_to_motors - sends minimum values out to the motors
@@ -66,6 +66,8 @@ protected:
     // Parameters
     AP_Int8             _motor_reverse[AP_MOTORS_MAX_NUM_MOTORS];
     AP_Float            _forwardVerticalCouplingFactor;
+    AP_Float            _deadzone_pwm;      // MOT_DZ_PWM: pwm offset from 1500 where the thrusters start producing thrust
+    AP_Float            _deadzone_taper;    // MOT_DZ_TAPER: thrust input below which the deadzone offset is scaled down to 0
 
     float               _forward_factor[AP_MOTORS_MAX_NUM_MOTORS]; // each motors contribution to forward/backward
     float               _lateral_factor[AP_MOTORS_MAX_NUM_MOTORS];  // each motors contribution to lateral (left/right)
