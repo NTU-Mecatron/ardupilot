@@ -558,6 +558,10 @@ void ModeGuided::guided_vel_control_run()
     if (tnow - update_time_ms > GUIDED_POSVEL_TIMEOUT_MS && !position_control->get_vel_desired_cms().is_zero()) {
         position_control->set_vel_desired_cms(Vector3f(0,0,0));
     }
+    // also stop a commanded yaw rate, otherwise the vehicle spins until a new command arrives
+    if (tnow - update_time_ms > GUIDED_POSVEL_TIMEOUT_MS && sub.auto_yaw_mode == AUTO_YAW_RATE) {
+        sub.mode_auto.set_yaw_rate(0.0f);
+    }
 
     position_control->stop_pos_xy_stabilisation();
     // call velocity controller which includes z axis controller
