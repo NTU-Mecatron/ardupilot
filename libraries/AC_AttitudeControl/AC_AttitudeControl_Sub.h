@@ -43,6 +43,9 @@ public:
     // Update Alt_Hold angle maximum
     void update_althold_lean_angle_max(float throttle_in) override;
 
+    // Sub translates with dedicated thrusters, so throttle must not limit horizontal output
+    float get_althold_lean_angle_max_cd() const override { return 9000.0f; }
+
     // Set output throttle
     void set_throttle_out(float throttle_in, bool apply_angle_boost, float filt_cutoff) override;
 

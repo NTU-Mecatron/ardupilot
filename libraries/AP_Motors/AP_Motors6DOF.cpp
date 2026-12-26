@@ -118,6 +118,23 @@ const AP_Param::GroupInfo AP_Motors6DOF::var_info[] = {
     // @User: Standard
     AP_GROUPINFO("12_DIRECTION", 13, AP_Motors6DOF, _motor_reverse[11], 1),
 
+    // @Param: DZ_PWM
+    // @DisplayName: Thruster deadzone compensation
+    // @Description: PWM offset from 1500 at which the thrusters start producing thrust. Any non-zero thrust request starts at 1500 +/- this value instead of at 1500, so small requests are not lost in the ESC/propeller deadzone. Full thrust still maps to MOT_PWM_MIN/MAX. 0 to disable.
+    // @Units: PWM
+    // @Range: 0 100
+    // @Increment: 1
+    // @User: Advanced
+    AP_GROUPINFO("DZ_PWM", 14, AP_Motors6DOF, _deadzone_pwm, 16),
+
+    // @Param: DZ_TAPER
+    // @DisplayName: Thruster deadzone compensation taper
+    // @Description: Thrust request (fraction of full thrust) below which the MOT_DZ_PWM offset is scaled down linearly to 0, so the output passes smoothly through 1500 instead of jumping between +MOT_DZ_PWM and -MOT_DZ_PWM when the request jitters around zero. Set just above the request's jitter around zero. 0 = no taper (output jumps at zero).
+    // @Range: 0 0.2
+    // @Increment: 0.001
+    // @User: Advanced
+    AP_GROUPINFO("DZ_TAPER", 15, AP_Motors6DOF, _deadzone_taper, 0.01),
+
     AP_GROUPEND
 };
 
@@ -155,10 +172,12 @@ void AP_Motors6DOF::setup_motors(motor_frame_class frame_class, motor_frame_type
 
     case SUB_FRAME_VECTORED_6DOF:
         _frame_class_string = "VECTORED_6DOF";
-        add_motor_raw_6dof(AP_MOTORS_MOT_1,     0,              0,              1.0f,           0,                  -1.0f,              0.6f,           1);
-        add_motor_raw_6dof(AP_MOTORS_MOT_2,     0,              0,              -1.0f,          0,                  -1.0f,              -0.6f,          2);
-        add_motor_raw_6dof(AP_MOTORS_MOT_3,     0,              0,              -1.0f,          0,                  1.0f,               0.6f,           3);
-        add_motor_raw_6dof(AP_MOTORS_MOT_4,     0,              0,              1.0f,           0,                  1.0f,               -0.6f,          4);
+        // T1-T4 are vectored 30 deg off the surge axis: per-thruster surge = cos30, sway = sin30.
+        // Lateral factor = cot(30 deg) = 1.732 equalises force per unit command in surge and sway.
+        add_motor_raw_6dof(AP_MOTORS_MOT_1,     0,              0,              1.0f,           0,                  -1.0f,              1.732f,         1);
+        add_motor_raw_6dof(AP_MOTORS_MOT_2,     0,              0,              -1.0f,          0,                  -1.0f,              -1.732f,        2);
+        add_motor_raw_6dof(AP_MOTORS_MOT_3,     0,              0,              -1.0f,          0,                  1.0f,               1.732f,         3);
+        add_motor_raw_6dof(AP_MOTORS_MOT_4,     0,              0,              1.0f,           0,                  1.0f,               -1.732f,        4);
         add_motor_raw_6dof(AP_MOTORS_MOT_5,     1.0f,           -1.0f,          0,              -1.0f,              0,                  0,              5);
         add_motor_raw_6dof(AP_MOTORS_MOT_6,     -1.0f,          -1.0f,          0,              -1.0f,              0,                  0,              6);
         add_motor_raw_6dof(AP_MOTORS_MOT_7,     1.0f,           1.0f,           0,              -1.0f,              0,                  0,              7);
@@ -231,7 +250,23 @@ int16_t AP_Motors6DOF::calc_thrust_to_pwm(float thrust_in) const
 {
     int16_t range_up = get_pwm_output_max() - 1500;
     int16_t range_down = 1500 - get_pwm_output_min();
-    return 1500 + thrust_in * (thrust_in > 0 ? range_up : range_down);
+    const float range = thrust_in > 0 ? range_up : range_down;
+    const float magnitude = fabsf(thrust_in);
+    if (is_zero(magnitude)) {
+        return 1500;
+    }
+
+    // Deadzone compensation: a non-zero request starts at the deadzone edge, and the
+    // rest of the range is scaled so that full thrust still reaches MOT_PWM_MIN/MAX.
+    // Below MOT_DZ_TAPER the offset shrinks linearly to 0, so the output is continuous
+    // through 1500 and does not flip between +deadzone and -deadzone on jitter.
+    const float deadzone = constrain_float(_deadzone_pwm, 0.0f, range * 0.5f);
+    float offset = deadzone;
+    if (_deadzone_taper > 0.0f && magnitude < _deadzone_taper) {
+        offset *= magnitude / _deadzone_taper;
+    }
+    const float pwm_offset = offset + magnitude * (range - deadzone);
+    return 1500 + (thrust_in > 0 ? pwm_offset : -pwm_offset);
 }
 
 void AP_Motors6DOF::output_to_motors()
