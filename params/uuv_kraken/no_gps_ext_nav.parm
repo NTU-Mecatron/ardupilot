@@ -15,3 +15,5 @@ EK3_SRC1_YAW        6
 EK3_SRC_OPTIONS     0
 
 VISO_TYPE           1
+
+WP_YAW_BEHAVIOR     0
