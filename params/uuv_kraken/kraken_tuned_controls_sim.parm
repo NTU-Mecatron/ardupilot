@@ -1,0 +1,41 @@
+# Autotuned attitude, depth, velocity params in simulation
+#
+# Needs firmware with the 1.732 lateral factor and MOT_DZ_PWM / MOT_DZ_TAPER.
+# Load after atc.parm, psc_xy.parm, psc_z.parm and vectored_thrust.parm, which set older values.
+
+# Roll, pitch, yaw
+ATC_ANG_PIT_P    11.71875
+ATC_ANG_RLL_P    11.71875
+ATC_ANG_YAW_P    8.0
+
+ATC_RAT_PIT_P    0.6
+ATC_RAT_PIT_I    0.45
+ATC_RAT_PIT_D    0.02
+
+ATC_RAT_RLL_P    0.4
+ATC_RAT_RLL_I    0.3
+ATC_RAT_RLL_D    0.0075
+
+ATC_RAT_YAW_P    0.5
+ATC_RAT_YAW_I    0.375
+ATC_RAT_YAW_D    0.02
+
+# Horizontal velocity
+PSC_VELXY_P      12.0
+PSC_VELXY_I      1.4
+PSC_VELXY_D      0.8
+PSC_VELXY_FF     2.110839
+PSC_VELXY_IMAX   1000.0
+
+# Depth
+PSC_VELZ_P       11.074219
+PSC_VELZ_FF      0.0
+PSC_ACCZ_P       1.0
+PSC_ACCZ_I       0.2
+PSC_ACCZ_IMAX    50.0
+
+# Thruster output range and deadband compensation
+MOT_PWM_MAX      1800
+MOT_PWM_MIN      1200
+MOT_DZ_PWM       16.0
+MOT_DZ_TAPER     0.01
